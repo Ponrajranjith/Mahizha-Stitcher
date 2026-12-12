@@ -1,0 +1,396 @@
+/* ============================================================
+   MAHIZHA STITCHER — customer site app
+   Services · gallery · booking system · animations
+   ============================================================ */
+'use strict';
+
+const PHONE = '+918778118330';
+const WHATSAPP = 'https://wa.me/' + PHONE;
+
+/* ---------------- services data ---------------- */
+const SERVICES = [
+  {
+    id: 'blouse-stitching',
+    name: 'Blouse Stitching',
+    img: 'blouse-designs.png',
+    tag: 'Most loved',
+    price: 'From ₹350',
+    short: 'Perfectly fitted designer blouses — plain, padded, princess-cut, high-neck and back-neck styles stitched to your measurements.',
+    long: 'Our signature service. Choose your neckline, sleeve length, lining and closure — we cut and stitch your blouse to your exact measurements with hand-finished seams. Bridal, silk, cotton and fancy materials all welcome.',
+    features: ['All neck & sleeve designs', 'Padded & lined options', 'Bridal & silk expertise', 'Free fitting adjustment'],
+  },
+  {
+    id: 'aari-work',
+    name: 'Aari & Maggam Work',
+    img: 'aari.avif',
+    tag: 'Signature',
+    price: 'From ₹1,200',
+    short: 'Hand-embroidered Aari hook work on blouses, lehengas and sarees — florals, jaal, maggam beads and zari motifs.',
+    long: 'Every motif is worked by hand with the aari hook by our skilled artisans. Bring your material or let us stitch and embroider the complete piece — bridal blouses, party-wear and lehenga panels.',
+    features: ['Hand aari hook embroidery', 'Zari, sequin & bead motifs', 'Bridal designs & catalogues', 'Bring your own material'],
+  },
+  {
+    id: 'zardosi-bead-work',
+    name: 'Zardosi & Bead Work',
+    img: 'zardosi.avif',
+    tag: 'Bridal',
+    price: 'From ₹1,800',
+    short: 'Rich zardosi, cut-bead, kundan and pearl work for bridal and reception wear — regal, heavy and durable.',
+    long: 'Traditional zardosi embroidery with gold thread, cut beads, kundan, pearls and stones — applied by hand for a royal finish that survives many wears. Ideal for bridal blouses, lehengas and anarkalis.',
+    features: ['Gold zardosi thread work', 'Kundan, pearl & cut beads', 'Reception & bridal wear', 'Secure, durable finishing'],
+  },
+  {
+    id: 'thread-mirror-work',
+    name: 'Thread & Mirror Work',
+    img: 'thread-mirror.jpg',
+    tag: 'Festive',
+    price: 'From ₹800',
+    short: 'Colourful thread embroidery with mirror, kutch and folk motifs — perfect for festive kurtis, blouses and dupattas.',
+    long: 'Vibrant thread embroidery combined with tiny abhla (mirrors), kutch and rabari styles. Lightweight, colourful and comfortable — beautiful on kurtis, blouse yokes and dupattas.',
+    features: ['Mirror (abhla) work', 'Kutch & folk motifs', 'Colourful silk threads', 'Kurtis, blouses & dupattas'],
+  },
+  {
+    id: 'mehndi',
+    name: 'Mehndi Services',
+    img: 'mehndi.jpeg',
+    tag: 'At home or shop',
+    price: 'From ₹300',
+    short: 'Bridal, Arabic and Rajasthani henna art — applied at the boutique or at your home for weddings and festivals.',
+    long: 'Our resident mehndi artists create intricate bridal full-hand and leg designs, Arabic trails and festive patterns using natural, skin-friendly henna. Guest mehndi for functions can be done at your location.',
+    features: ['Bridal full-hand & leg', 'Arabic & Rajasthani styles', 'Home visits for functions', 'Natural dark-stain henna'],
+  },
+  {
+    id: 'pre-pleated-sarees',
+    name: 'Pre-Pleated Sarees',
+    img: 'saree-packaging.png',
+    tag: 'Ready to drape',
+    price: 'From ₹200',
+    short: 'Sarees professionally pre-pleated and set — drape beautifully in under two minutes, pleats that stay crisp.',
+    long: 'We pre-pleat your saree to your waist measurement and set the pleats so they stay sharp — just tuck and go. Ideal for brides, mothers of the couple, and anyone who wants a perfect drape without the fuss.',
+    features: ['Pleats set to your size', 'Stays crisp all day', 'Silk, georgette & fancy', 'Wedding-day time-saver'],
+  },
+
+  {
+    id: 'alterations',
+    name: 'Alterations & More',
+    img: 'tailoring.jpg',
+    tag: 'Walk-in friendly',
+    price: 'From ₹80',
+    short: 'Resizing, hemming, repairs, saree fall & pico, kurti stitching and all everyday tailoring under one roof.',
+    long: 'Loose or tight, long or short — we take in, let out, hem and repair kurtas, blouses, trousers and dresses. We also do saree fall & pico, kurti and salwar stitching, kids wear and shirt stitching.',
+    features: ['Resize & refit', 'Saree fall & pico', 'Repairs & rework', 'Kurti, salwar & shirt stitching'],
+  },
+];
+
+/* ---------------- gallery data ---------------- */
+const GALLERY = [
+  { cat: 'aari', cap: 'Bridal jaal aari blouse', img: 'aari.avif' },
+  { cat: 'zardosi', cap: 'Zardosi & pearl reception blouse', img: 'zardosi.avif' },
+  { cat: 'mehndi', cap: 'Bridal mehndi, full hand', img: 'mehndi.jpeg' },
+  { cat: 'saree', cap: 'Pre-pleated silk sarees, gift-wrapped', img: 'saree-packaging.png' },
+  { cat: 'mirror', cap: 'Mirror-work festive yoke', img: 'thread-mirror.jpg' },
+  { cat: 'aari', cap: 'Designer aari blouse detail', img: 'blouse-designs.png' },
+  { cat: 'saree', cap: 'Elegant silk saree drape', img: 'saree-drape.jpg' },
+  { cat: 'mirror', cap: 'Thread & mirror embellishment', img: 'mirror-work.jpg' },
+];
+
+/* ---------------- helpers ---------------- */
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+let toastT;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove('on'), 3500);
+}
+
+/* ---------------- services render ---------------- */
+function renderServices() {
+  $('#svcGrid').innerHTML = SERVICES.map((s, i) => `
+    <article class="svc-card reveal" data-id="${s.id}" style="transition-delay:${(i % 3) * 80}ms">
+      <div class="svc-img">
+        <img src="${s.img}" alt="${esc(s.name)} — handcrafted at Mahizha Stitcher" loading="lazy">
+        ${s.tag ? `<span class="svc-tag">${esc(s.tag)}</span>` : ''}
+        <span class="svc-price">${esc(s.price)}</span>
+      </div>
+      <div class="svc-body">
+        <h3>${esc(s.name)}</h3>
+        <p>${esc(s.short)}</p>
+        <div class="svc-acts">
+          <button class="btn btn-ghost detail" data-detail="${s.id}">View Details</button>
+          <a class="btn btn-gold" href="#book" data-book="${s.id}">Book Now</a>
+        </div>
+      </div>
+    </article>`).join('');
+}
+
+/* ---------------- service detail modal ---------------- */
+function openService(id) {
+  const s = SERVICES.find(x => x.id === id);
+  if (!s) return;
+  const d = $('#svcDetail');
+  d.innerHTML = `
+    <button class="x" aria-label="Close">×</button>
+    <img src="${s.img}" alt="${esc(s.name)} — Mahizha Stitcher">
+    <span class="eyebrow">${esc(s.tag || 'Service')}</span>
+    <h2 style="font-size:26px">${esc(s.name)}</h2>
+    <p class="lead">${esc(s.long)}</p>
+    <ul class="ticks">${s.features.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+    <div class="svc-li"><b>Starting at</b><span style="font-family:var(--serif);font-weight:700">${esc(s.price)}</span></div>
+    <a class="btn btn-gold btn-full" href="#book" data-book="${s.id}" data-from-modal="1">Book Now</a>`;
+  $('#svcModal').hidden = false;
+  document.body.style.overflow = 'hidden';
+  d.querySelector('.x').addEventListener('click', closeModals);
+}
+
+function closeModals() {
+  ['#svcModal', '#bookModal'].forEach(sel => { $(sel).hidden = true; });
+  document.body.style.overflow = '';
+}
+
+/* ---------------- bookings ---------------- */
+const BK_KEY = 'mahizha_bookings';
+function getBookings() { try { return JSON.parse(localStorage.getItem(BK_KEY)) || []; } catch { return []; } }
+function saveBookings(b) { localStorage.setItem(BK_KEY, JSON.stringify(b)); }
+
+function makeBooking(data) {
+  const b = Object.assign({ id: 'MS' + Date.now().toString(36).toUpperCase(), status: 'Pending confirmation', at: new Date().toISOString() }, data);
+  const all = getBookings(); all.unshift(b); saveBookings(all);
+  renderBookings();
+  return b;
+}
+
+function fillServiceSelect(sel, preId) {
+  sel.innerHTML = SERVICES.map(s => `<option value="${s.id}">${esc(s.name)} · ${esc(s.price)}</option>`).join('');
+  if (preId) sel.value = preId;
+}
+
+function validatePhone(v) { return /^[6-9]\d{9}$/.test(v.replace(/\D/g, '')); }
+
+function bookingFormHandler(formId, fields) {
+  $(formId).addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $(fields.name).value.trim();
+    const phone = $(fields.phone).value.trim();
+    const date = $(fields.date).value;
+    if (!name) { toast('Please enter your name'); $(fields.name).focus(); return; }
+    if (!validatePhone(phone)) { toast('Please enter a valid 10-digit mobile number'); $(fields.phone).focus(); return; }
+    if (!date) { toast('Please choose a preferred date'); $(fields.date).focus(); return; }
+    const svcId = fields.service ? $(fields.service).value : ($(formId).dataset.service || fields.svcId);
+    const svc = SERVICES.find(s => s.id === svcId);
+    const b = makeBooking({
+      name, phone, date,
+      time: $(fields.time).value,
+      service: svc ? svc.name : 'Service',
+      serviceId: svcId,
+      mode: fields.mode ? $(fields.mode).value : 'At the boutique',
+      notes: $(fields.notes).value.trim(),
+    });
+    if (fields.after) fields.after(b);
+    toast('✓ Booking requested! We\'ll call ' + phone + ' to confirm.');
+  });
+}
+
+/* ---------------- book form (main section) ---------------- */
+function initBookingForm() {
+  bookingFormHandler('#bookForm', {
+    name: '#bkName', phone: '#bkPhone', date: '#bkDate',
+    time: '#bkTime', service: '#bkService', mode: '#bkMode', notes: '#bkNotes',
+    after: () => { $('#bookForm').reset(); },
+  });
+}
+
+/* ---------------- book modal (from Book Now buttons) ---------------- */
+function initBookModal() {
+  bookingFormHandler('#bmForm', {
+    name: '#bmName', phone: '#bmPhone', date: '#bmDate',
+    time: '#bmTime', notes: '#bmNotes',
+    svcId: null, // read from form dataset
+    after: () => { closeModals(); openBookings(); },
+  });
+}
+
+let pendingSvc = null;
+function openBookModal(svcId) {
+  pendingSvc = svcId;
+  const s = SERVICES.find(x => x.id === svcId);
+  $('#bmTitle').textContent = s ? s.name : 'Book a service';
+  $('#bmDesc').textContent = s ? s.price + ' · Tell us your date and we\'ll confirm by phone.' : '';
+  $('#bmForm').dataset.service = svcId;
+  $('#bookModal').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+/* ---------------- bookings drawer ---------------- */
+function openBookings() {
+  renderBookings();
+  $('#veil').classList.add('on');
+  $('#bookDrawer').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+function closeBookings() {
+  $('#veil').classList.remove('on');
+  $('#bookDrawer').classList.remove('on');
+  document.body.style.overflow = '';
+}
+function renderBookings() {
+  const list = getBookings();
+  const body = $('#bdBody');
+  if (!list.length) {
+    body.innerHTML = '<div class="empty">No bookings yet.<br>Use “Book Now” to reserve a service.</div>';
+    return;
+  }
+  body.innerHTML = list.map(b => `
+    <div class="bk-item">
+      <div class="h"><span>${esc(b.service)}</span><span class="pill">${esc(b.status)}</span></div>
+      <div class="meta"><b>${esc(b.name)}</b> · ${esc(b.phone)}</div>
+      <div class="meta">${esc(b.date)} · ${esc(b.time)} · ${esc(b.mode)}</div>
+      ${b.notes ? `<div class="meta">“${esc(b.notes)}”</div>` : ''}
+      <div class="meta">Ref: <b>${esc(b.id)}</b></div>
+      <button class="bk-cancel" data-cancel="${esc(b.id)}">Cancel booking</button>
+    </div>`).join('');
+}
+function initBookingsDrawer() {
+  $('#bookFab').addEventListener('click', openBookings);
+  $('#bdClose').addEventListener('click', closeBookings);
+  $('#veil').addEventListener('click', () => { closeBookings(); closeModals(); });
+  $('#bdBody').addEventListener('click', e => {
+    const id = e.target.dataset && e.target.dataset.cancel;
+    if (!id) return;
+    if (!confirm('Cancel this booking?')) return;
+    saveBookings(getBookings().filter(b => b.id !== id));
+    renderBookings();
+    toast('Booking cancelled');
+  });
+}
+
+/* ---------------- gallery ---------------- */
+function renderGallery() {
+  const cats = [['all', 'All work'], ['aari', 'Aari'], ['zardosi', 'Zardosi'], ['mirror', 'Mirror'], ['mehndi', 'Mehndi'], ['saree', 'Sarees']];
+  $('#galChips').innerHTML = cats.map(([id, label], i) =>
+    `<button class="chip${i === 0 ? ' on' : ''}" data-cat="${id}">${label}</button>`).join('');
+  $('#galGrid').innerHTML = GALLERY.map((g, i) => `
+    <figure class="gal-item reveal${g.cat !== 'aari' ? '' : ''}" data-cat="${g.cat}" style="transition-delay:${(i % 4) * 70}ms">
+      <img src="${g.img}" alt="${esc(g.cap)} — Mahizha Stitcher gallery" loading="lazy">
+      <figcaption class="gcap">${esc(g.cap)}</figcaption>
+    </figure>`).join('');
+  $('#galChips').addEventListener('click', e => {
+    const btn = e.target.closest('.chip');
+    if (!btn) return;
+    $$('#galChips .chip').forEach(c => c.classList.toggle('on', c === btn));
+    const cat = btn.dataset.cat;
+    $$('#galGrid .gal-item').forEach(f => f.classList.toggle('hide', cat !== 'all' && f.dataset.cat !== cat));
+  });
+}
+
+/* ---------------- nav ---------------- */
+function initNav() {
+  const nav = $('#nav');
+  const links = $('#navLinks');
+  const burger = $('#burger');
+  const onScroll = () => {
+    const top = window.scrollY < 40;
+    nav.classList.toggle('scrolled', !top);
+    nav.classList.toggle('on-top', top);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  burger.addEventListener('click', () => {
+    const open = links.classList.toggle('open');
+    burger.classList.toggle('x', open);
+    burger.setAttribute('aria-expanded', open);
+  });
+  links.addEventListener('click', e => {
+    if (e.target.closest('a')) { links.classList.remove('open'); burger.classList.remove('x'); burger.setAttribute('aria-expanded', 'false'); }
+  });
+}
+
+/* ---------------- hash routing (#/service/…) ---------------- */
+function initRouting() {
+  const go = () => {
+    const m = location.hash.match(/^#\/service\/([\w-]+)/);
+    if (m) { const s = SERVICES.find(x => x.id === m[1]); if (s) openService(s.id); }
+  };
+  window.addEventListener('hashchange', go);
+  go();
+}
+
+/* ---------------- reveal on scroll ---------------- */
+function initReveal() {
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+  }, { threshold: 0.12 });
+  $$('.reveal').forEach(el => io.observe(el));
+}
+
+/* ---------------- hero counters ---------------- */
+function initCounters() {
+  const els = $$('.hero-stats b[data-count]');
+  if (!els.length) return;
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (!en.isIntersecting) return;
+      const el = en.target, target = +el.dataset.count, t0 = performance.now();
+      const tick = now => {
+        const p = Math.min((now - t0) / 1400, 1);
+        el.textContent = Math.round(target * (1 - Math.pow(1 - p, 3))).toLocaleString('en-IN') + (target >= 4500 ? '+' : target >= 8 ? '+' : '');
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      io.unobserve(el);
+    });
+  }, { threshold: 0.4 });
+  els.forEach(el => io.observe(el));
+}
+
+/* ---------------- global clicks (delegation) ---------------- */
+function initDelegation() {
+  document.addEventListener('click', e => {
+    const book = e.target.closest('[data-book]');
+    if (book) {
+      const id = book.dataset.book;
+      // allow hash default for modal-booked items opened from svc modal
+      closeModals();
+      openBookModal(id);
+      return;
+    }
+    const det = e.target.closest('[data-detail]');
+    if (det) { openService(det.dataset.detail); return; }
+    const card = e.target.closest('.svc-card');
+    if (card && !e.target.closest('a,button')) openService(card.dataset.id);
+  });
+  $('#bmClose').addEventListener('click', closeModals);
+  $('#svcModal').addEventListener('click', e => { if (e.target === $('#svcModal')) closeModals(); });
+  $('#bookModal').addEventListener('click', e => { if (e.target === $('#bookModal')) closeModals(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeModals(); closeBookings(); } });
+}
+
+/* ---------------- init ---------------- */
+document.addEventListener('DOMContentLoaded', () => {
+  $('#yr').textContent = new Date().getFullYear();
+  renderServices();
+  renderGallery();
+  fillServiceSelect($('#bkService'));
+  initNav();
+  initBookingForm();
+  initBookModal();
+  initBookingsDrawer();
+  initDelegation();
+  initRouting();
+  initReveal();
+  initCounters();
+  // hero bg fade-in once loaded
+  const hbg = document.querySelector('.hero-bg img');
+  if (hbg) {
+    if (hbg.complete) hbg.classList.add('loaded');
+    else hbg.addEventListener('load', () => hbg.classList.add('loaded'));
+  }
+  // min date = today
+  const today = new Date().toISOString().slice(0, 10);
+  ['#bkDate', '#bmDate'].forEach(s => $(s).min = today);
+});

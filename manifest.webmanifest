@@ -1,0 +1,17 @@
+{
+  "name": "Mahizha Stitcher · Tailor Shop & Stitching Boutique",
+  "short_name": "Mahizha Stitcher",
+  "description": "Tailor shop and stitching shop in Ambasamudram, Tirunelveli, Tamil Nadu — blouse stitching, ladies tailoring services, custom blouse stitching, Aari & Maggam embroidery, Zardosi work, mehndi and pre-pleated sarees.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fdf8ef",
+  "theme_color": "#5c1230",
+  "icons": [
+    {
+      "src": "Mahizha Stitcher Gold Embroidery Logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
