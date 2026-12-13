@@ -195,27 +195,59 @@ function fillServiceSelect(sel, preId) {
 
 function validatePhone(v) { return /^[6-9]\d{9}$/.test(v.replace(/\D/g, '')); }
 
+
 function bookingFormHandler(formId, fields) {
-  $(formId).addEventListener('submit', e => {
+  $(formId).addEventListener('submit', async e => {
     e.preventDefault();
+
     const name = $(fields.name).value.trim();
     const phone = $(fields.phone).value.trim();
     const date = $(fields.date).value;
-    if (!name) { toast('Please enter your name'); $(fields.name).focus(); return; }
-    if (!validatePhone(phone)) { toast('Please enter a valid 10-digit mobile number'); $(fields.phone).focus(); return; }
-    if (!date) { toast('Please choose a preferred date'); $(fields.date).focus(); return; }
-    const svcId = fields.service ? $(fields.service).value : ($(formId).dataset.service || fields.svcId);
+
+    if (!name) {
+      toast('Please enter your name');
+      $(fields.name).focus();
+      return;
+    }
+
+    if (!validatePhone(phone)) {
+      toast('Please enter a valid 10-digit mobile number');
+      $(fields.phone).focus();
+      return;
+    }
+
+    if (!date) {
+      toast('Please choose a preferred date');
+      $(fields.date).focus();
+      return;
+    }
+
+    const svcId = fields.service
+      ? $(fields.service).value
+      : ($(formId).dataset.service || fields.svcId);
+
     const svc = SERVICES.find(s => s.id === svcId);
-    const b = makeBooking({
-      name, phone, date,
-      time: $(fields.time).value,
-      service: svc ? svc.name : 'Service',
-      serviceId: svcId,
-      mode: fields.mode ? $(fields.mode).value : 'At the boutique',
-      notes: $(fields.notes).value.trim(),
-    });
-    if (fields.after) fields.after(b);
-    toast('✓ Booking requested! We\'ll call ' + phone + ' to confirm.');
+
+    try {
+      const b = await makeBooking({
+        name,
+        phone,
+        date,
+        time: $(fields.time).value,
+        service: svc ? svc.name : 'Service',
+        serviceId: svcId,
+        mode: fields.mode ? $(fields.mode).value : 'At the boutique',
+        notes: $(fields.notes).value.trim()
+      });
+
+      if (fields.after) fields.after(b);
+
+      toast('✓ Booking requested! We will call ' + phone + ' to confirm.');
+
+    } catch (error) {
+      console.error('Firebase booking error:', error);
+      toast('Booking failed. Please try again.');
+    }
   });
 }
 
