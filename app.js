@@ -495,3 +495,206 @@ const firebaseReady = Promise.all([
 });
 
 
+/* =========================================
+   MAHIZHA STITCHER - OWNER DASHBOARD
+========================================= */
+
+const OWNER_UID = 'BfCIWdv3UgaC3dxpjl3e7cm1D9D2';
+
+let stopBookingListener = null;
+
+async function initOwnerDashboard() {
+
+  const firebase = await firebaseReady;
+
+  const panel = document.getElementById('ownerPanel');
+  const login = document.getElementById('ownerLogin');
+  const dashboard = document.getElementById('ownerDashboard');
+  const loginForm = document.getElementById('ownerLoginForm');
+  const message = document.getElementById('ownerMessage');
+  const bookingsArea = document.getElementById('ownerBookings');
+
+  if (!panel || !loginForm) return;
+
+  // Show dashboard only when owner opens #owner
+  function showOwnerPage() {
+    panel.style.display =
+      location.hash === '#owner' ? 'block' : 'none';
+  }
+
+  showOwnerPage();
+  window.addEventListener('hashchange', showOwnerPage);
+
+  function escOwner(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[c]));
+  }
+
+  // Owner login
+  loginForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    message.textContent = 'Logging in...';
+
+    const email = document.getElementById('ownerEmail').value.trim();
+    const password = document.getElementById('ownerPassword').value;
+
+    try {
+      const result = await firebase.signIn(
+        firebase.auth,
+        email,
+        password
+      );
+
+      if (result.user.uid !== OWNER_UID) {
+        await firebase.signOut(firebase.auth);
+        message.textContent = 'You are not authorized as shop owner.';
+        return;
+      }
+
+      message.textContent = 'Login successful!';
+
+    } catch (error) {
+      console.error(error);
+      message.textContent = 'Login failed. Check your email and password.';
+    }
+  });
+
+  // Monitor login status
+  firebase.onAuthStateChanged(firebase.auth, async user => {
+
+    if (stopBookingListener) {
+      stopBookingListener();
+      stopBookingListener = null;
+    }
+
+    if (!user || user.uid !== OWNER_UID) {
+      if (user) {
+        await firebase.signOut(firebase.auth);
+      }
+
+      login.hidden = false;
+      dashboard.hidden = true;
+      return;
+    }
+
+    login.hidden = true;
+    dashboard.hidden = false;
+
+    // Load customer bookings in real time
+    const bookingsQuery = firebase.query(
+      firebase.collection(firebase.db, 'bookings'),
+      firebase.orderBy('createdAt', 'desc')
+    );
+
+    stopBookingListener = firebase.onSnapshot(
+      bookingsQuery,
+      snapshot => {
+
+        if (snapshot.empty) {
+          bookingsArea.innerHTML =
+            '<p>No customer bookings received yet.</p>';
+          return;
+        }
+
+        bookingsArea.innerHTML = snapshot.docs.map(document => {
+
+          const b = document.data();
+          const id = document.id;
+
+          return `
+            <div class="bk-item">
+              <h3>${escOwner(b.service)}</h3>
+
+              <p><b>Customer:</b> ${escOwner(b.name)}</p>
+              <p><b>Phone:</b> ${escOwner(b.phone)}</p>
+              <p><b>Date:</b> ${escOwner(b.date)}</p>
+              <p><b>Time:</b> ${escOwner(b.time)}</p>
+              <p><b>Mode:</b> ${escOwner(b.mode)}</p>
+              <p><b>Notes:</b> ${escOwner(b.notes)}</p>
+
+              <p><b>Status:</b> ${escOwner(b.status)}</p>
+
+              <button
+                type="button"
+                data-booking-id="${escOwner(id)}"
+                data-status="Accepted">
+                Accept
+              </button>
+
+              <button
+                type="button"
+                data-booking-id="${escOwner(id)}"
+                data-status="Rejected">
+                Reject
+              </button>
+            </div>
+            <hr>
+          `;
+        }).join('');
+
+      },
+      error => {
+        console.error(error);
+        bookingsArea.textContent =
+          'Unable to load bookings. Please check your permissions.';
+      }
+    );
+
+  });
+
+  // Accept or reject booking
+  bookingsArea.addEventListener('click', async function(e) {
+
+    const button = e.target.closest('[data-booking-id]');
+    if (!button) return;
+
+    const id = button.dataset.bookingId;
+    const status = button.dataset.status;
+
+    button.disabled = true;
+
+    try {
+      await firebase.updateDoc(
+        firebase.doc(firebase.db, 'bookings', id),
+        { status: status }
+      );
+
+      console.log('Booking updated:', status);
+
+    } catch (error) {
+      console.error(error);
+      alert('Unable to update booking. Please try again.');
+      button.disabled = false;
+    }
+  });
+
+  // Logout
+  document.getElementById('ownerLogout')
+    .addEventListener('click', async function() {
+
+      if (stopBookingListener) {
+        stopBookingListener();
+        stopBookingListener = null;
+      }
+
+      await firebase.signOut(firebase.auth);
+      loginForm.reset();
+      message.textContent = '';
+    });
+}
+
+// Initialize owner dashboard
+document.addEventListener('DOMContentLoaded', () => {
+  initOwnerDashboard().catch(error => {
+    console.error('Owner dashboard error:', error);
+  });
+});
+
+
+
