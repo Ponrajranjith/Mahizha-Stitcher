@@ -157,12 +157,36 @@ const BK_KEY = 'mahizha_bookings';
 function getBookings() { try { return JSON.parse(localStorage.getItem(BK_KEY)) || []; } catch { return []; } }
 function saveBookings(b) { localStorage.setItem(BK_KEY, JSON.stringify(b)); }
 
-function makeBooking(data) {
-  const b = Object.assign({ id: 'MS' + Date.now().toString(36).toUpperCase(), status: 'Pending confirmation', at: new Date().toISOString() }, data);
-  const all = getBookings(); all.unshift(b); saveBookings(all);
+
+async function makeBooking(data) {
+  const firebase = await firebaseReady;
+
+  const bookingData = {
+    ...data,
+    status: 'Pending confirmation',
+    createdAt: firebase.serverTimestamp()
+  };
+
+  const docRef = await firebase.addDoc(
+    firebase.collection(firebase.db, 'bookings'),
+    bookingData
+  );
+
+  const b = {
+    ...data,
+    id: docRef.id,
+    status: 'Pending confirmation',
+    at: new Date().toISOString()
+  };
+
+  const all = getBookings();
+  all.unshift(b);
+  saveBookings(all);
   renderBookings();
+
   return b;
 }
+
 
 function fillServiceSelect(sel, preId) {
   sel.innerHTML = SERVICES.map(s => `<option value="${s.id}">${esc(s.name)} · ${esc(s.price)}</option>`).join('');
