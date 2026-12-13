@@ -394,3 +394,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const today = new Date().toISOString().slice(0, 10);
   ['#bkDate', '#bmDate'].forEach(s => $(s).min = today);
 });
+
+/* Firebase connection */
+const firebaseReady = Promise.all([
+  import("https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js"),
+  import("https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js")
+]).then(([firebase, firestore]) => {
+  const firebaseConfig = {
+    apiKey: "AIzaSyDeTRrNPTYYIv0K9Pi-gVvMjBot1fsDvZg",
+    authDomain: "mahizha-stitcher.firebaseapp.com",
+    projectId: "mahizha-stitcher",
+    storageBucket: "mahizha-stitcher.firebasestorage.app",
+    messagingSenderId: "1026171699656",
+    appId: "1:1026171699656:web:e9edfddaa1b5930edd80fd"
+  };
+
+  const app = firebase.initializeApp(firebaseConfig);
+  const db = firestore.getFirestore(app);
+
+  return {
+    db,
+    collection: firestore.collection,
+    addDoc: firestore.addDoc,
+    serverTimestamp: firestore.serverTimestamp
+  };
+});
+
