@@ -451,28 +451,47 @@ document.addEventListener('DOMContentLoaded', () => {
   ['#bkDate', '#bmDate'].forEach(s => $(s).min = today);
 });
 
+
 /* Firebase connection */
 const firebaseReady = Promise.all([
   import("https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js"),
-  import("https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js")
-]).then(([firebase, firestore]) => {
+  import("https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js"),
+  import("https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js")
+]).then(([firebase, firestore, authModule]) => {
+
   const firebaseConfig = {
     apiKey: "AIzaSyDeTRrNPTYYIv0K9Pi-gVvMjBot1fsDvZg",
     authDomain: "mahizha-stitcher.firebaseapp.com",
     projectId: "mahizha-stitcher",
     storageBucket: "mahizha-stitcher.firebasestorage.app",
     messagingSenderId: "1026171699656",
-    appId: "1:1026171699656:web:e9edfddaa1b5930edd80fd"
+    appId: "1:1026171699656:web:e9edfddaa1b5930edd80fd",
+    measurementId: "G-RCXNGY8PGF"
   };
 
   const app = firebase.initializeApp(firebaseConfig);
   const db = firestore.getFirestore(app);
+  const auth = authModule.getAuth(app);
 
   return {
     db,
+    auth,
+
+    // Firestore
     collection: firestore.collection,
     addDoc: firestore.addDoc,
-    serverTimestamp: firestore.serverTimestamp
+    serverTimestamp: firestore.serverTimestamp,
+    doc: firestore.doc,
+    updateDoc: firestore.updateDoc,
+    onSnapshot: firestore.onSnapshot,
+    query: firestore.query,
+    orderBy: firestore.orderBy,
+
+    // Authentication
+    signIn: authModule.signInWithEmailAndPassword,
+    signOut: authModule.signOut,
+    onAuthStateChanged: authModule.onAuthStateChanged
   };
 });
+
 
