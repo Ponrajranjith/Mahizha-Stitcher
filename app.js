@@ -586,6 +586,16 @@ async function initOwnerDashboard() {
     login.hidden = true;
     dashboard.hidden = false;
 
+    // Track existing bookings to avoid notifying for old bookings
+    let firstBookingSnapshot = true;
+    const knownBookingIds = new Set();
+
+     if ('Notification' in window &&
+    Notification.permission === 'default') {
+  await Notification.requestPermission();
+}
+
+
     // Load customer bookings in real time
     const bookingsQuery = firebase.query(
       firebase.collection(firebase.db, 'bookings'),
@@ -595,6 +605,33 @@ async function initOwnerDashboard() {
     stopBookingListener = firebase.onSnapshot(
       bookingsQuery,
       snapshot => {
+
+        // Notify owner about newly received bookings
+        if (firstBookingSnapshot) {
+          snapshot.docs.forEach(doc => {
+            knownBookingIds.add(doc.id);
+          });
+          firstBookingSnapshot = false;
+        } else {
+          snapshot.docChanges().forEach(change => {
+            if (change.type === 'added' &&
+                !knownBookingIds.has(change.doc.id)) {
+
+              knownBookingIds.add(change.doc.id);
+
+              const booking = change.doc.data();
+
+              if ('Notification' in window &&
+                  Notification.permission === 'granted') {
+
+                new Notification('New Mahizha Stitcher Booking!', {
+                  body: booking.name + ' booked ' +
+                        booking.service + ' for ' + booking.date
+                });
+              }
+            }
+          });
+        }
 
         if (snapshot.empty) {
           bookingsArea.innerHTML =
