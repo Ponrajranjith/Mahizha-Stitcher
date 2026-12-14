@@ -5,7 +5,7 @@ self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data.json().data || {}; } catch (e) { /* not JSON */ }
-  event.waitUntil(self.registration.showNotification('New Mahizha Stitcher Booking!', {
+  event.waitUntil(self.registration.showNotification('You have received a new booking!', {
     body: data.body || 'Tap to view the booking.',
     tag: data.id, icon: 'logo.png', data: { id: data.id || '' }
   }));
