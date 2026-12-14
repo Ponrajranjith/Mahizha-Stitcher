@@ -5,7 +5,7 @@
 'use strict';
 
 const PHONE = '+918778118330';
-const WHATSAPP = 'https://wa.me/' + PHONE;
+const WHATSAPP = 'https://wa.me/' + PHONE.slice(1);
 
 /* ---------------- services data ---------------- */
 const SERVICES = [
@@ -155,7 +155,7 @@ function closeModals() {
 /* ---------------- bookings ---------------- */
 const BK_KEY = 'mahizha_bookings';
 function getBookings() { try { return JSON.parse(localStorage.getItem(BK_KEY)) || []; } catch { return []; } }
-function saveBookings(b) { localStorage.setItem(BK_KEY, JSON.stringify(b)); }
+function saveBookings(b) { try { localStorage.setItem(BK_KEY, JSON.stringify(b)); } catch (e) { console.warn('Could not save in this browser', e); } }
 
 
 async function makeBooking(data) {
@@ -193,7 +193,11 @@ function fillServiceSelect(sel, preId) {
   if (preId) sel.value = preId;
 }
 
-function validatePhone(v) { return /^[6-9]\d{9}$/.test(v.replace(/\D/g, '')); }
+function cleanPhone(v) {
+  const d = v.replace(/\D/g, '');
+  return d.length === 12 && d.startsWith('91') ? d.slice(2) : d.length === 11 && d.startsWith('0') ? d.slice(1) : d;
+}
+function validatePhone(v) { return /^[6-9]\d{9}$/.test(cleanPhone(v)); }
 
 
 function bookingFormHandler(formId, fields) {
@@ -228,25 +232,36 @@ function bookingFormHandler(formId, fields) {
 
     const svc = SERVICES.find(s => s.id === svcId);
 
+    const btn = $(formId).querySelector('[type="submit"]');
+    if (btn.disabled) return; // stops double submissions
+    const label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Sending…';
+    const slow = setTimeout(() => toast('Still sending. Please check your internet and keep this page open.'), 12000);
+
     try {
       const b = await makeBooking({
-        name,
-        phone,
+        name: name.slice(0, 100),
+        phone: cleanPhone(phone),
         date,
         time: $(fields.time).value,
         service: svc ? svc.name : 'Service',
         serviceId: svcId,
         mode: fields.mode ? $(fields.mode).value : 'At the boutique',
-        notes: $(fields.notes).value.trim()
+        notes: $(fields.notes).value.trim().slice(0, 1000)
       });
 
       if (fields.after) fields.after(b);
 
-      toast('✓ Booking requested! We will call ' + phone + ' to confirm.');
+      toast('✓ Your booking request has been submitted successfully! We will call ' + phone + ' to confirm.');
 
     } catch (error) {
       console.error('Firebase booking error:', error);
-      toast('Booking failed. Please try again.');
+      toast('Booking failed (' + (error.code || 'connection error') + '). Please call 87781 18330.');
+    } finally {
+      clearTimeout(slow);
+      btn.disabled = false;
+      btn.textContent = label;
     }
   });
 }
@@ -307,7 +322,7 @@ function renderBookings() {
       <div class="meta">${esc(b.date)} · ${esc(b.time)} · ${esc(b.mode)}</div>
       ${b.notes ? `<div class="meta">“${esc(b.notes)}”</div>` : ''}
       <div class="meta">Ref: <b>${esc(b.id)}</b></div>
-      <button class="bk-cancel" data-cancel="${esc(b.id)}">Cancel booking</button>
+      <button class="bk-cancel" data-cancel="${esc(b.id)}">Remove from this list</button>
     </div>`).join('');
 }
 function initBookingsDrawer() {
@@ -317,10 +332,10 @@ function initBookingsDrawer() {
   $('#bdBody').addEventListener('click', e => {
     const id = e.target.dataset && e.target.dataset.cancel;
     if (!id) return;
-    if (!confirm('Cancel this booking?')) return;
+    if (!confirm('Remove from this list? To cancel the appointment, please call 87781 18330.')) return;
     saveBookings(getBookings().filter(b => b.id !== id));
     renderBookings();
-    toast('Booking cancelled');
+    toast('Removed from this list');
   });
 }
 
@@ -447,7 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
     else hbg.addEventListener('load', () => hbg.classList.add('loaded'));
   }
   // min date = today
-  const today = new Date().toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString('en-CA'); // local date, not UTC
   ['#bkDate', '#bmDate'].forEach(s => $(s).min = today);
 });
 
@@ -518,8 +533,10 @@ async function initOwnerDashboard() {
 
   // Show dashboard only when owner opens #owner
   function showOwnerPage() {
-    panel.style.display =
-      location.hash === '#owner' ? 'block' : 'none';
+    const isOwner = location.hash === '#owner';
+    panel.style.display = isOwner ? 'block' : 'none';
+    ['main', 'footer', '#bookFab'].forEach(sel => { document.querySelector(sel).style.display = isOwner ? 'none' : ''; });
+    if (isOwner) window.scrollTo(0, 0);
   }
 
   showOwnerPage();
@@ -592,7 +609,7 @@ async function initOwnerDashboard() {
 
      if ('Notification' in window &&
     Notification.permission === 'default') {
-  await Notification.requestPermission();
+  Notification.requestPermission(); // do not wait: bookings must load regardless
 }
 
 
@@ -624,10 +641,12 @@ async function initOwnerDashboard() {
               if ('Notification' in window &&
                   Notification.permission === 'granted') {
 
-                new Notification('New Mahizha Stitcher Booking!', {
-                  body: booking.name + ' booked ' +
-                        booking.service + ' for ' + booking.date
-                });
+                try {
+                  new Notification('New Mahizha Stitcher Booking!', {
+                    body: booking.name + ' booked ' +
+                          booking.service + ' for ' + booking.date
+                  });
+                } catch (e) { console.warn('Notification not supported', e); }
               }
             }
           });
@@ -649,7 +668,9 @@ async function initOwnerDashboard() {
               <h3>${escOwner(b.service)}</h3>
 
               <p><b>Customer:</b> ${escOwner(b.name)}</p>
-              <p><b>Phone:</b> ${escOwner(b.phone)}</p>
+              <p><b>Phone:</b> <a href="tel:${escOwner(b.phone)}">${escOwner(b.phone)}</a>
+                · <a href="https://wa.me/91${escOwner(cleanPhone(String(b.phone ?? '')))}" target="_blank" rel="noopener">WhatsApp</a></p>
+              <p><b>Submitted:</b> ${escOwner(b.createdAt && b.createdAt.toDate ? b.createdAt.toDate().toLocaleString('en-IN') : 'Just now')}</p>
               <p><b>Date:</b> ${escOwner(b.date)}</p>
               <p><b>Time:</b> ${escOwner(b.time)}</p>
               <p><b>Mode:</b> ${escOwner(b.mode)}</p>
@@ -679,7 +700,7 @@ async function initOwnerDashboard() {
       error => {
         console.error(error);
         bookingsArea.textContent =
-          'Unable to load bookings. Please check your permissions.';
+          'Unable to load bookings (' + error.code + '). Check the Firestore rules.';
       }
     );
 
