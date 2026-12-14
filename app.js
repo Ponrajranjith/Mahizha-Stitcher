@@ -158,6 +158,9 @@ function getBookings() { try { return JSON.parse(localStorage.getItem(BK_KEY)) |
 function saveBookings(b) { try { localStorage.setItem(BK_KEY, JSON.stringify(b)); } catch (e) { console.warn('Could not save in this browser', e); } }
 
 
+// Apps Script web app address (ends in /exec). Sends the owner's alert at once.
+const INSTANT_ALERT_URL = '';
+
 async function makeBooking(data) {
   const firebase = await firebaseReady;
 
@@ -171,6 +174,10 @@ async function makeBooking(data) {
     firebase.collection(firebase.db, 'bookings'),
     bookingData
   );
+
+  if (INSTANT_ALERT_URL) {
+    fetch(INSTANT_ALERT_URL, { method: 'POST', mode: 'no-cors', keepalive: true }).catch(() => {});
+  }
 
   const b = {
     ...data,
@@ -568,7 +575,7 @@ if ('serviceWorker' in navigator) {
 }
 
 async function showBookingNotification(id, body) {
-  const title = 'New Mahizha Stitcher Booking!';
+  const title = 'You have received a new booking!';
   const options = { body, tag: id, icon: 'logo.png', data: { id } };
   try {
     const reg = await swReady;
@@ -823,6 +830,3 @@ document.addEventListener('DOMContentLoaded', () => {
     console.error('Owner dashboard error:', error);
   });
 });
-
-
-
