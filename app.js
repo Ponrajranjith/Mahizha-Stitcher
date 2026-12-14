@@ -159,7 +159,7 @@ function saveBookings(b) { try { localStorage.setItem(BK_KEY, JSON.stringify(b))
 
 
 // Apps Script web app address (ends in /exec). Sends the owner's alert at once.
-const INSTANT_ALERT_URL = '';
+const INSTANT_ALERT_URL = 'https://script.google.com/macros/s/AKfycbySs44OgMIiaIABgoRcU_3HLWY84_Z_6hXuu7R5GUlbtvw17UX_0PRzCMt14ek5bQ0ieA/exec';
 
 async function makeBooking(data) {
   const firebase = await firebaseReady;
