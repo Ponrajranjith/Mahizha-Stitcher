@@ -489,6 +489,7 @@ const firebaseReady = Promise.all([
   const auth = authModule.getAuth(app);
 
   return {
+    app,
     db,
     auth,
 
@@ -515,15 +516,48 @@ const swReady = 'serviceWorker' in navigator
   ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).catch(e => { console.warn('Service worker failed', e); return null; })
   : Promise.resolve(null);
 
+let pendingBookingId = new URLSearchParams(location.search).get('booking');
+
+// Runs now, and again once the bookings load (for example after logging in)
+function highlightPending() {
+  const card = Array.from(document.querySelectorAll('[data-card]')).find(el => el.dataset.card === pendingBookingId);
+  if (!card || !card.offsetParent) return;
+  pendingBookingId = null;
+  card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  card.style.outline = '3px solid #c9a227';
+  setTimeout(() => { card.style.outline = ''; }, 5000);
+}
+
 function openBookingInDashboard(id) {
+  pendingBookingId = id;
   location.hash = 'owner';
-  setTimeout(() => {
-    const card = Array.from(document.querySelectorAll('[data-card]')).find(el => el.dataset.card === id);
-    if (!card) return;
-    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    card.style.outline = '3px solid #c9a227';
-    setTimeout(() => { card.style.outline = ''; }, 5000);
-  }, 300);
+  setTimeout(highlightPending, 300);
+}
+
+/* ---------------- push alerts (work when the site is closed) ---------------- */
+// Firebase Console > Project settings > Cloud Messaging > Web Push certificates
+const VAPID_KEY = 'PASTE_YOUR_PUBLIC_VAPID_KEY_HERE';
+let pushListening = false;
+
+async function enablePushAlerts() {
+  if (VAPID_KEY.startsWith('PASTE')) throw new Error('Add the VAPID key in app.js first.');
+  if (!('Notification' in window) || await Notification.requestPermission() !== 'granted') {
+    throw new Error('Notifications are blocked or not supported on this browser.');
+  }
+  const fb = await firebaseReady;
+  const base = 'https://www.gstatic.com/firebasejs/13.5.0/firebase-';
+  const [m, fs] = await Promise.all([import(base + 'messaging.js'), import(base + 'firestore.js')]);
+  if (!await m.isSupported()) throw new Error('This browser does not support push alerts.');
+  const messaging = m.getMessaging(fb.app);
+  if (!pushListening) {
+    pushListening = true;
+    m.onRegistered(messaging, fid => {
+      fs.setDoc(fs.doc(fb.db, 'ownerDevices', fid), { updatedAt: fs.serverTimestamp() })
+        .then(() => toast('✓ Booking alerts are on for this device'))
+        .catch(e => toast('Could not save this device (' + e.code + ')'));
+    });
+  }
+  await m.register(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: await swReady });
 }
 
 if ('serviceWorker' in navigator) {
@@ -637,6 +671,11 @@ async function initOwnerDashboard() {
     login.hidden = true;
     dashboard.hidden = false;
 
+    const alertsButton = document.getElementById('ownerAlerts');
+    const turnOn = () => enablePushAlerts().catch(e => toast(e.message));
+    alertsButton.onclick = turnOn;
+    if ('Notification' in window && Notification.permission === 'granted') turnOn();
+
     // Track existing bookings to avoid notifying for old bookings
     let firstBookingSnapshot = true;
     const knownBookingIds = new Set();
@@ -725,6 +764,7 @@ async function initOwnerDashboard() {
             <hr>
           `;
         }).join('');
+        highlightPending();
 
       },
       error => {
