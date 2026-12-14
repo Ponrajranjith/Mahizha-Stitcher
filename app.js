@@ -536,7 +536,7 @@ function openBookingInDashboard(id) {
 
 /* ---------------- push alerts (work when the site is closed) ---------------- */
 // Firebase Console > Project settings > Cloud Messaging > Web Push certificates
-const VAPID_KEY = 'PASTE_YOUR_PUBLIC_VAPID_KEY_HERE';
+const VAPID_KEY = 'BEqYPC_i5cc_3219kDAmRnMbNrQgB4QNIieYwptHMoJYnGug_Ns9CJUFkGW-D1irxY400psS-rf8pvEjQFVZAts';
 let pushListening = false;
 
 async function enablePushAlerts() {
