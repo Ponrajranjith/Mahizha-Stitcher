@@ -510,6 +510,40 @@ const firebaseReady = Promise.all([
 });
 
 
+/* ---------------- booking notifications ---------------- */
+const swReady = 'serviceWorker' in navigator
+  ? navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).catch(e => { console.warn('Service worker failed', e); return null; })
+  : Promise.resolve(null);
+
+function openBookingInDashboard(id) {
+  location.hash = 'owner';
+  setTimeout(() => {
+    const card = Array.from(document.querySelectorAll('[data-card]')).find(el => el.dataset.card === id);
+    if (!card) return;
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    card.style.outline = '3px solid #c9a227';
+    setTimeout(() => { card.style.outline = ''; }, 5000);
+  }, 300);
+}
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', e => {
+    if (e.data && e.data.type === 'open-booking') openBookingInDashboard(e.data.id);
+  });
+  navigator.serviceWorker.startMessages();
+}
+
+async function showBookingNotification(id, body) {
+  const title = 'New Mahizha Stitcher Booking!';
+  const options = { body, tag: id, icon: 'logo.png', data: { id } };
+  try {
+    const reg = await swReady;
+    if (reg) { await reg.showNotification(title, options); return; }
+    const n = new Notification(title, options);
+    n.onclick = () => { window.focus(); openBookingInDashboard(id); n.close(); };
+  } catch (e) { console.warn('Notification not supported', e); }
+}
+
 /* =========================================
    MAHIZHA STITCHER - OWNER DASHBOARD
 ========================================= */
@@ -641,12 +675,8 @@ async function initOwnerDashboard() {
               if ('Notification' in window &&
                   Notification.permission === 'granted') {
 
-                try {
-                  new Notification('New Mahizha Stitcher Booking!', {
-                    body: booking.name + ' booked ' +
-                          booking.service + ' for ' + booking.date
-                  });
-                } catch (e) { console.warn('Notification not supported', e); }
+                showBookingNotification(change.doc.id,
+                  booking.name + ' booked ' + booking.service + ' for ' + booking.date);
               }
             }
           });
@@ -664,7 +694,7 @@ async function initOwnerDashboard() {
           const id = document.id;
 
           return `
-            <div class="bk-item">
+            <div class="bk-item" data-card="${escOwner(id)}">
               <h3>${escOwner(b.service)}</h3>
 
               <p><b>Customer:</b> ${escOwner(b.name)}</p>
